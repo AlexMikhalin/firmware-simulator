@@ -1,4 +1,5 @@
 #include "firmware/Device.hpp"
+#include "firmware/Can.hpp"
 #include "firmware/Protocol.hpp"
 #include "firmware/Scheduler.hpp"
 
@@ -63,6 +64,9 @@ int main()
     HostRelay relay;
     firmware::Device device(clock, sensor, relay);
     firmware::Scheduler scheduler(clock);
+    firmware::CanBus bus;
+    firmware::CanNode sensorNode(0x100U, bus);
+    firmware::CanNode gatewayNode(0x700U, bus);
 
     device.initialize();
     scheduler.addPeriodic(100U, [&device]() {
@@ -71,6 +75,17 @@ int main()
 
     clock.advance(100U);
     scheduler.runOnce();
+
+    firmware::CanFrame frame{};
+    frame.id = 0x123U;
+    frame.dlc = 8U;
+    frame.payload[0] = 42U;
+    sensorNode.transmit(frame);
+
+    firmware::CanFrame received{};
+    gatewayNode.poll(received);
+    std::cout << "can_valid=" << (firmware::validateCanFrame(received) ? "yes" : "no")
+              << " can_id=0x" << std::hex << received.id << std::dec << '\n';
 
     sensor.setTemperature(85.0F);
     clock.advance(100U);
