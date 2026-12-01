@@ -1,0 +1,3 @@
+add_executable(firmware_tests firmware_tests.cpp)
+target_link_libraries(firmware_tests PRIVATE firmware_simulator)
+add_test(NAME firmware_tests COMMAND firmware_tests)

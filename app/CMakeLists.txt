@@ -1,0 +1,2 @@
+add_executable(firmware_sim main.cpp)
+target_link_libraries(firmware_sim PRIVATE firmware_simulator)
