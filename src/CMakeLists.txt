@@ -1,4 +1,5 @@
 add_library(firmware_simulator
+    Can.cpp
     Device.cpp
     Protocol.cpp
     Scheduler.cpp

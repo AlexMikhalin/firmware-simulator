@@ -24,6 +24,7 @@ ctest --test-dir build -C Debug --output-on-failure
 ## Architecture
 
 - `Interfaces.hpp`: hardware abstraction boundaries.
+- `Can.hpp`: simulated CAN bus, ECU nodes, CRC validation, and fixed-capacity ring buffers.
 - `Scheduler.hpp`: cooperative periodic task scheduler.
 - `Device.hpp`: device state machine and telemetry generation.
 - `Protocol.hpp`: compact binary protocol with CRC16.

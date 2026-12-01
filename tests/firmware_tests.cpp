@@ -1,5 +1,6 @@
 #include "firmware/Device.hpp"
 #include "firmware/Protocol.hpp"
+#include "firmware/Can.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -101,6 +102,33 @@ int main()
     std::uint8_t ignoredSequence = 0U;
     expect(!firmware::Protocol::decode(corrupted, ignored, ignoredSequence),
            "protocol rejects corrupt frame");
+
+    firmware::CanBus bus;
+    firmware::CanNode sensorNode(0x100U, bus);
+    firmware::CanNode gatewayNode(0x700U, bus);
+
+    firmware::CanFrame frame{};
+    frame.id = 0x123U;
+    frame.dlc = 2U;
+    frame.payload[0] = 0x12U;
+    frame.payload[1] = 0x34U;
+    expect(sensorNode.transmit(frame), "CAN node transmits frame");
+
+    firmware::CanFrame received{};
+    expect(gatewayNode.poll(received), "gateway receives CAN frame");
+    expect(received.id == 0x123U, "CAN frame preserves arbitration id");
+    expect(firmware::validateCanFrame(received), "CAN frame has valid CRC");
+
+    received.payload[0] ^= 0xffU;
+    expect(!firmware::validateCanFrame(received), "CAN frame rejects payload corruption");
+
+    firmware::RingBuffer<2U> ring;
+    firmware::CanFrame queued{};
+    expect(ring.push(queued), "ring buffer accepts first frame");
+    expect(ring.push(queued), "ring buffer accepts second frame");
+    expect(!ring.push(queued), "ring buffer rejects overflow");
+    expect(ring.dropped() == 1U, "ring buffer counts dropped frame");
+    expect(ring.pop(received), "ring buffer pops a frame");
 
     return failures == 0 ? 0 : 1;
 }
